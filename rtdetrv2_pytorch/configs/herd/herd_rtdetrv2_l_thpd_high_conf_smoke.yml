@@ -1,0 +1,177 @@
+__include__: [
+  '../dataset/coco_detection.yml',
+  '../runtime.yml',
+  '../rtdetrv2/include/dataloader.yml',
+  '../rtdetrv2/include/rtdetrv2_r50vd.yml',
+]
+
+output_dir: ./runs/thpd_herd/smoke/herd_hcpr_from_rtdetrv2_l
+tuning: PLEASE_SET_LOCAL_PATH
+herd_performance_dir: PLEASE_SET_LOCAL_PATH
+herd_baseline_dir: PLEASE_SET_LOCAL_PATH
+herd_best_metric: guarded_high_conf_strict_score
+
+num_classes: 6
+remap_mscoco_category: False
+eval_spatial_size: [960, 960]
+checkpoint_freq: 1
+print_freq: 20
+seed: 42
+sync_bn: False
+use_ema: False
+
+PResNet:
+  pretrained: False
+
+epoches: 1
+early_stop_enabled: False
+
+herd:
+  enabled: True
+  class_names: [normal, modified, others, new, destroyed, dilapidated]
+  target_class_names: [normal, modified, new, destroyed, dilapidated]
+  hard_confuser_names: [others]
+  other_class_names: []
+
+  # HERD-HCPR smoke: freeze the trained RT-DETRv2-L detector and verify that
+  # only the lightweight target-aware score calibration modules can train.
+  freeze_detector: True
+  trainable_param_patterns:
+    - '^decoder/.dec_logit_adapter'
+    - '^decoder/.dec_role_head'
+
+  enable_role_head: True
+  enable_contrastive: False
+  enable_logit_adapter: True
+  logit_adapter_dim: 128
+  logit_adapter_scale: 0.35
+  logit_adapter_use_role: True
+  logit_adapter_zero_init: True
+
+  target_class_loss_weight: 1.05
+  hard_confuser_class_loss_weight: 1.02
+  other_class_loss_weight: 1.0
+  target_score_floor: 0.0
+  target_recall_focal_gamma: 0.0
+  target_class_balanced_losses: True
+
+  high_conf_target_score: 0.79
+  high_conf_min_iou: 0.45
+  high_conf_max_center_l1: 0.20
+  high_conf_score_power: 0.5
+  high_conf_focal_gamma: 1.20
+  high_conf_confuser_ceiling: 0.055
+  high_conf_confuser_weight: 1.00
+  high_conf_other_target_margin: 0.08
+  high_conf_role_weight: 0.15
+  high_conf_runtime_scale: 0.68
+  high_conf_warmup_epochs: 5
+
+  anchor_logit_trust_radius: 0.18
+  anchor_target_weight: 1.00
+  anchor_confuser_weight: 1.45
+  anchor_other_weight: 0.00
+  anchor_target_floor_slack: 0.01
+  anchor_confuser_target_slack: 0.008
+  anchor_apply_aux: False
+  anchor_start_epoch: 0
+  anchor_warmup_epochs: 1
+  anchor_runtime_scale: 1.0
+
+  priority_margin: 0.15
+  priority_margin_topk: 3
+  role_loss_weights:
+    target: 2.50
+    hard_confuser: 1.80
+    other: 0.50
+    background: 0.05
+
+  metric_score_threshold: 0.05
+  metric_iou_thresholds: [0.3, 0.5]
+  metric_boundary_iou: 0.3
+  metric_boundary_expand_ratio: 0.15
+  metric_confusion_iou: 0.3
+
+  post_role_score_fusion: True
+  post_target_role_gain: 0.08
+  post_target_confuser_suppress: 0.025
+  post_confuser_role_gain: 0.00
+  post_confuser_target_suppress: 0.05
+  post_score_min_multiplier: 0.85
+  post_score_max_multiplier: 1.25
+
+RTDETRCriterionv2:
+  weight_dict: {
+    loss_vfl: 0.55,
+    loss_role: 0.20,
+    loss_priority_margin: 0.05,
+    loss_high_conf_priority: 0.37,
+    loss_baseline_anchor: 0.80,
+  }
+  losses: ['vfl', 'roles', 'priority_margin', 'high_conf_priority', 'baseline_anchor']
+  alpha: 0.75
+  gamma: 2.0
+
+  matcher:
+    type: HungarianMatcher
+    weight_dict: {cost_class: 2, cost_bbox: 5, cost_giou: 2}
+    alpha: 0.25
+    gamma: 2.0
+
+train_dataloader:
+  dataset:
+    img_folder: PLEASE_SET_LOCAL_PATH
+    ann_file: PLEASE_SET_LOCAL_PATH
+    transforms:
+      ops:
+        - {type: RandomPhotometricDistort, p: 0.25}
+        - {type: RandomHorizontalFlip}
+        - {type: Resize, size: [960, 960]}
+        - {type: SanitizeBoundingBoxes, min_size: 1}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+        - {type: ConvertBoxes, fmt: 'cxcywh', normalize: True}
+      policy:
+        name: stop_epoch
+        epoch: 1
+        ops: ['RandomPhotometricDistort']
+  collate_fn:
+    type: BatchImageCollateFunction
+    scales: [960]
+    stop_epoch: 1
+  shuffle: True
+  total_batch_size: 2
+  num_workers: 2
+  drop_last: True
+
+val_dataloader:
+  dataset:
+    img_folder: PLEASE_SET_LOCAL_PATH
+    ann_file: PLEASE_SET_LOCAL_PATH
+    transforms:
+      ops:
+        - {type: Resize, size: [960, 960]}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+  shuffle: False
+  total_batch_size: 2
+  num_workers: 2
+  drop_last: False
+
+optimizer:
+  type: AdamW
+  params:
+    -
+      params: '^decoder/.dec_logit_adapter'
+      lr: 0.00011
+      weight_decay: 0.0
+    -
+      params: '^decoder/.dec_role_head'
+      lr: 0.00017
+      weight_decay: 0.0
+  lr: 0.00011
+  betas: [0.9, 0.999]
+  weight_decay: 0.0
+
+lr_scheduler:
+  type: MultiStepLR
+  milestones: [1]
+  gamma: 0.5

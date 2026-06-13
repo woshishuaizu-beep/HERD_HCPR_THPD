@@ -1,0 +1,47 @@
+{
+  "dataset_name": "tqvgdc_chn",
+  "task_config": "PLEASE_SET_LOCAL_PATH",
+  "class_names": [
+    "NSV",
+    "SB",
+    "NCV",
+    "NBV",
+    "WB",
+    "MG",
+    "WV",
+    "TG"
+  ],
+  "target_class_names": [
+    "NSV",
+    "NCV"
+  ],
+  "hard_confuser_names": [
+    "NBV",
+    "MG",
+    "TG",
+    "WV",
+    "SB",
+    "WB"
+  ],
+  "generated": {
+    "class_names": "PLEASE_SET_LOCAL_PATH",
+    "scale_priors_json": "PLEASE_SET_LOCAL_PATH",
+    "scale_priors_yml": "PLEASE_SET_LOCAL_PATH",
+    "baseline_config": "PLEASE_SET_LOCAL_PATH",
+    "baseline_eval_config": "PLEASE_SET_LOCAL_PATH",
+    "hcpr_config": "PLEASE_SET_LOCAL_PATH"
+  },
+  "baseline": {
+    "uses_existing": false,
+    "checkpoint": "PLEASE_SET_LOCAL_PATH",
+    "performance_dir": "PLEASE_SET_LOCAL_PATH",
+    "train_performance_dir": "PLEASE_SET_LOCAL_PATH",
+    "output_dir": "PLEASE_SET_LOCAL_PATH"
+  },
+  "hcpr": {
+    "checkpoint": "PLEASE_SET_LOCAL_PATH",
+    "performance_dir": "PLEASE_SET_LOCAL_PATH",
+    "output_dir": "PLEASE_SET_LOCAL_PATH"
+  },
+  "comparison_dir": "PLEASE_SET_LOCAL_PATH"
+}

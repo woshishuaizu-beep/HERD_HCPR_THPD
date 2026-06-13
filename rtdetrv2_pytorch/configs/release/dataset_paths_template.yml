@@ -1,0 +1,16 @@
+# Release helper config.
+# Update the dataset paths below after downloading/extracting the anonymized release dataset.
+dataset_root: ../THPD_RELEASE_ANON/COCO_Standard
+train_images: ../THPD_RELEASE_ANON/COCO_Standard/train2017
+val_images: ../THPD_RELEASE_ANON/COCO_Standard/val2017
+test_images: ../THPD_RELEASE_ANON/COCO_Standard/test2017
+train_annotations: ../THPD_RELEASE_ANON/COCO_Standard/annotations/instances_train2017.json
+val_annotations: ../THPD_RELEASE_ANON/COCO_Standard/annotations/instances_val2017.json
+test_annotations: ../THPD_RELEASE_ANON/COCO_Standard/annotations/instances_test2017.json
+
+dataset: THPD
+classes: ['normal', 'modified', 'others', 'new', 'destroyed', 'dilapidated']
+target_classes: ['normal', 'modified', 'new', 'destroyed', 'dilapidated']
+hard_confuser_classes: ['others']
+herd_checkpoint: ../../weights/herd_hcpr_thpd_e150/best.pth
+baseline_checkpoint: ../../weights/rtdetrv2_l_baseline_thpd/best.pth

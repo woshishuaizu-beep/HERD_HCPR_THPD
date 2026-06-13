@@ -1,0 +1,50 @@
+__include__: [
+  '../dataset/coco_detection.yml',
+  '../runtime.yml',
+  '../rtdetrv2/include/dataloader.yml',
+  '../rtdetrv2/include/rtdetrv2_r50vd.yml',
+]
+
+output_dir: ./runs/thpd_herd/smoke/rtdetrv2_l_baseline_eval
+
+num_classes: 6
+remap_mscoco_category: False
+eval_spatial_size: [960, 960]
+seed: 42
+sync_bn: False
+
+PResNet:
+  pretrained: False
+
+herd:
+  enabled: True
+  class_names: [normal, modified, others, new, destroyed, dilapidated]
+  target_class_names: [normal, modified, new, destroyed, dilapidated]
+  hard_confuser_names: [others]
+  other_class_names: []
+
+  # Baseline eval remains a pure RT-DETRv2-L forward path. HERD is enabled
+  # only so target/high-confidence/confuser metrics are computed consistently.
+  enable_role_head: False
+  enable_logit_adapter: False
+  enable_contrastive: False
+  post_role_score_fusion: False
+
+  metric_score_threshold: 0.05
+  metric_iou_thresholds: [0.3, 0.5]
+  metric_boundary_iou: 0.3
+  metric_boundary_expand_ratio: 0.15
+  metric_confusion_iou: 0.3
+
+val_dataloader:
+  dataset:
+    img_folder: PLEASE_SET_LOCAL_PATH
+    ann_file: PLEASE_SET_LOCAL_PATH
+    transforms:
+      ops:
+        - {type: Resize, size: [960, 960]}
+        - {type: ConvertPILImage, dtype: 'float32', scale: True}
+  shuffle: False
+  total_batch_size: 4
+  num_workers: 4
+  drop_last: False
